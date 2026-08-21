@@ -73,11 +73,18 @@ class IngestTests(unittest.TestCase):
             self.assertIn("<zid>", chunks[0].text)
             self.assertIn("<sanitized_run_name>", chunks[0].text)
 
-    def test_expanded_external_sources_are_present_when_available(self):
+    def test_public_and_local_sources_are_present_when_available(self):
         specs = default_source_specs()
         components = {spec.component for spec in specs}
         self.assertIn("ProteinDJ research article", components)
-        self.assertIn("nf-binder-design", components)
+        self.assertTrue(any(component.startswith("nf-binder-design") for component in components))
+
+    def test_public_sources_are_pinned_and_linked(self):
+        specs = default_source_specs()
+        public = [spec for spec in specs if spec.path.startswith("https://")]
+        self.assertGreaterEqual(len(public), 10)
+        self.assertTrue(all(len(spec.revision) == 40 for spec in public))
+        self.assertTrue(all(spec.source_link == spec.path for spec in public))
 
     def test_index_round_trip(self):
         with tempfile.TemporaryDirectory() as directory:

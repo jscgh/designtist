@@ -1,0 +1,68 @@
+[
+  {
+    "url": "https://raw.githubusercontent.com/PapenfussLab/proteindj/b61cb0680d5e39df47c35b30454f31361460f277/README.md",
+    "audience": "operator",
+    "component": "ProteinDJ3 public documentation",
+    "revision": "b61cb0680d5e39df47c35b30454f31361460f277"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/PapenfussLab/proteindj/b61cb0680d5e39df47c35b30454f31361460f277/docs/modes.md",
+    "audience": "operator",
+    "component": "ProteinDJ3 public documentation",
+    "revision": "b61cb0680d5e39df47c35b30454f31361460f277"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/PapenfussLab/proteindj/b61cb0680d5e39df47c35b30454f31361460f277/docs/parameters.md",
+    "audience": "operator",
+    "component": "ProteinDJ3 public documentation",
+    "revision": "b61cb0680d5e39df47c35b30454f31361460f277"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/PapenfussLab/proteindj/b61cb0680d5e39df47c35b30454f31361460f277/docs/metrics.md",
+    "audience": "operator",
+    "component": "ProteinDJ3 public documentation",
+    "revision": "b61cb0680d5e39df47c35b30454f31361460f277"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/Australian-Protein-Design-Initiative/nf-binder-design/9dba1679bfaee6a04ba756ad781a17485bad3ba1/README.md",
+    "audience": "operator",
+    "component": "nf-binder-design public documentation",
+    "revision": "9dba1679bfaee6a04ba756ad781a17485bad3ba1"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/Australian-Protein-Design-Initiative/nf-binder-design/9dba1679bfaee6a04ba756ad781a17485bad3ba1/docs/docs/index.md",
+    "audience": "operator",
+    "component": "nf-binder-design public documentation",
+    "revision": "9dba1679bfaee6a04ba756ad781a17485bad3ba1"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/Australian-Protein-Design-Initiative/nf-binder-design/9dba1679bfaee6a04ba756ad781a17485bad3ba1/docs/docs/setup.md",
+    "audience": "operator",
+    "component": "nf-binder-design public documentation",
+    "revision": "9dba1679bfaee6a04ba756ad781a17485bad3ba1"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/Australian-Protein-Design-Initiative/nf-binder-design/9dba1679bfaee6a04ba756ad781a17485bad3ba1/docs/docs/workflows/rfdiffusion.md",
+    "audience": "operator",
+    "component": "nf-binder-design public documentation",
+    "revision": "9dba1679bfaee6a04ba756ad781a17485bad3ba1"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/Australian-Protein-Design-Initiative/nf-binder-design/9dba1679bfaee6a04ba756ad781a17485bad3ba1/docs/docs/workflows/bindcraft.md",
+    "audience": "operator",
+    "component": "nf-binder-design public documentation",
+    "revision": "9dba1679bfaee6a04ba756ad781a17485bad3ba1"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/Australian-Protein-Design-Initiative/nf-binder-design/9dba1679bfaee6a04ba756ad781a17485bad3ba1/docs/docs/workflows/boltzgen.md",
+    "audience": "operator",
+    "component": "nf-binder-design public documentation",
+    "revision": "9dba1679bfaee6a04ba756ad781a17485bad3ba1"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/Australian-Protein-Design-Initiative/nf-binder-design/9dba1679bfaee6a04ba756ad781a17485bad3ba1/docs/docs/workflows/rfd3.md",
+    "audience": "operator",
+    "component": "nf-binder-design public documentation",
+    "revision": "9dba1679bfaee6a04ba756ad781a17485bad3ba1"
+  }
+]

@@ -14,6 +14,9 @@ import os
 import re
 import subprocess
 import tempfile
+import urllib.error
+import urllib.request
+from urllib.parse import urlparse
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -49,6 +52,10 @@ NF_BINDER_DESIGN_ROOT = configured_path(
     scratch_home / "dev" / "git" / "nf-binder-design",
 )
 PROTEIN_DESIGN_CONTEXT = PROJECT_ROOT / "sources" / "proteindj_article_context.md"
+PUBLIC_SOURCE_MANIFEST = PROJECT_ROOT / "sources" / "public_sources.json"
+SOURCE_CACHE_DIR = PROJECT_ROOT / "data" / "sources"
+MAX_REMOTE_SOURCE_BYTES = 8 * 1024 * 1024
+REMOTE_SOURCE_TIMEOUT_SECONDS = 20
 
 EXCLUDED_SUFFIXES = {
     ".a3m",
@@ -136,6 +143,7 @@ class SourceSpec:
     audience: str
     component: str
     revision: str
+    source_link: str = ""
 
 
 @dataclass(frozen=True)
@@ -164,6 +172,75 @@ def is_excluded_path(path: Path) -> bool:
     )
 
 
+def _is_remote_source(value: str) -> bool:
+    return urlparse(value).scheme in {"http", "https"}
+
+
+def _source_path(value: str) -> Path:
+    """Return a filesystem-like path for local and remote source validation."""
+
+    return Path(urlparse(value).path if _is_remote_source(value) else value)
+
+
+def _source_label(value: str) -> str:
+    path = _source_path(value)
+    return path.name or value
+
+
+def _read_source(spec: SourceSpec) -> str:
+    """Read a local source or cache a pinned public source URL."""
+
+    if not _is_remote_source(spec.path):
+        path = Path(spec.path)
+        if is_excluded_path(path):
+            raise ValueError(f"Refusing to index excluded path: {path}")
+        if not path.is_file():
+            raise FileNotFoundError(path)
+        return path.read_text(encoding="utf-8")
+
+    SOURCE_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    cache_name = hashlib.sha256(spec.path.encode("utf-8")).hexdigest() + ".txt"
+    cache_path = SOURCE_CACHE_DIR / cache_name
+    if cache_path.is_file():
+        return cache_path.read_text(encoding="utf-8")
+
+    request = urllib.request.Request(
+        spec.path,
+        headers={"User-Agent": "designtist-documentation-assistant/0.1"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=REMOTE_SOURCE_TIMEOUT_SECONDS) as response:
+            content = response.read(MAX_REMOTE_SOURCE_BYTES + 1)
+    except (OSError, urllib.error.HTTPError, urllib.error.URLError) as exc:
+        raise RuntimeError(f"Unable to fetch public documentation: {spec.path}") from exc
+    if len(content) > MAX_REMOTE_SOURCE_BYTES:
+        raise ValueError(f"Public documentation source is too large: {spec.path}")
+    text = content.decode("utf-8")
+    with tempfile.NamedTemporaryFile(
+        "w", encoding="utf-8", dir=SOURCE_CACHE_DIR, prefix="source.", suffix=".tmp", delete=False
+    ) as handle:
+        handle.write(text)
+        temp_path = Path(handle.name)
+    temp_path.replace(cache_path)
+    return text
+
+
+def public_source_specs() -> list[SourceSpec]:
+    """Load pinned public documentation sources without downloading them yet."""
+
+    entries = json.loads(PUBLIC_SOURCE_MANIFEST.read_text(encoding="utf-8"))
+    return [
+        SourceSpec(
+            path=entry["url"],
+            audience=entry["audience"],
+            component=entry["component"],
+            revision=entry["revision"],
+            source_link=entry["url"],
+        )
+        for entry in entries
+    ]
+
+
 def git_revision(path: Path) -> str:
     """Read the containing checkout revision without requiring Git Python APIs."""
 
@@ -182,9 +259,9 @@ def git_revision(path: Path) -> str:
 
 
 def default_source_specs() -> list[SourceSpec]:
-    """Return the approved documentation corpus, preferring local ProteinDJ3."""
+    """Return public documentation plus optional local app-specific sources."""
 
-    specs: list[SourceSpec] = []
+    specs: list[SourceSpec] = public_source_specs()
     app_revision = git_revision(APP_ROOT) if APP_ROOT and APP_ROOT.exists() else "unavailable"
     for path, audience, component in (
         (USER_GUIDE, "end-user", "kod-proteindesign"),
@@ -243,6 +320,7 @@ def default_source_specs() -> list[SourceSpec]:
                 "research-context",
                 "ProteinDJ research article",
                 "PMID-41562285",
+                "https://doi.org/10.1002/pro.70464",
             )
         )
     return specs
@@ -303,12 +381,8 @@ def _split_body(body: str, max_chars: int) -> Iterable[str]:
 
 
 def read_chunks(spec: SourceSpec, max_chars: int = 4500) -> list[Chunk]:
-    path = Path(spec.path)
-    if is_excluded_path(path):
-        raise ValueError(f"Refusing to index excluded path: {path}")
-    if not path.is_file():
-        raise FileNotFoundError(path)
-    text = clean_markup(path.read_text(encoding="utf-8"))
+    path = _source_path(spec.path)
+    text = clean_markup(_read_source(spec))
     chunks: list[Chunk] = []
     for section, body in _section_blocks(text, path.stem.replace("_", " ").title()):
         for part in _split_body(body, max_chars):
@@ -320,8 +394,8 @@ def read_chunks(spec: SourceSpec, max_chars: int = 4500) -> list[Chunk]:
                     chunk_id=chunk_id,
                     text=part,
                     source=spec.path,
-                    source_label=path.name,
-                    source_link=spec.path,
+                    source_label=_source_label(spec.path),
+                    source_link=spec.source_link or spec.path,
                     section=section,
                     audience=spec.audience,
                     component=spec.component,

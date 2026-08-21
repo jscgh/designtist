@@ -31,12 +31,13 @@ class RetrieverTests(unittest.TestCase):
         results = self.retriever.retrieve("What is the weather forecast tomorrow?")
         self.assertEqual(results, [])
 
-    def test_citation_contains_filename_section_and_path(self):
+    def test_local_citation_contains_filename_and_section_without_file_uri(self):
         result = self.retriever.retrieve("Where are ranked designs written?")[0]
         citation = format_citation(result.chunk)
         self.assertIn("guide.md", citation)
         self.assertIn("Guide > Results", citation)
-        self.assertIn(str(result.chunk.source), citation)
+        self.assertNotIn("file://", citation)
+        self.assertNotIn(str(result.chunk.source), citation)
 
     def test_hotspot_query_prefers_residue_syntax_over_incidental_match(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -104,6 +104,17 @@ def _source_priority(chunk: Chunk) -> int:
     return 3
 
 
+def _source_diversity_key(chunk: Chunk) -> tuple[str, str]:
+    """Treat local and public copies of the same document as one source."""
+
+    component = chunk.component
+    if component.startswith("ProteinDJ3"):
+        component = "ProteinDJ3"
+    elif component.startswith("nf-binder-design"):
+        component = "nf-binder-design"
+    return component, chunk.source_label
+
+
 class Retriever:
     def __init__(self, chunks: Sequence[Chunk]):
         self.chunks = list(chunks)
@@ -161,11 +172,12 @@ class Retriever:
         # Keep the context source-diverse so a long upstream reference cannot
         # crowd all current-app citations out of a short result set.
         selected: list[RetrievalResult] = []
-        seen_sources: set[str] = set()
+        seen_sources: set[tuple[str, str]] = set()
         for result in scored:
-            if result.chunk.source not in seen_sources:
+            source_key = _source_diversity_key(result.chunk)
+            if source_key not in seen_sources:
                 selected.append(result)
-                seen_sources.add(result.chunk.source)
+                seen_sources.add(source_key)
             if len(selected) == top_k:
                 return selected
         return selected
@@ -173,9 +185,12 @@ class Retriever:
 
 def format_citation(chunk: Chunk, markdown: bool = False) -> str:
     label = f"{chunk.source_label} > {chunk.section}"
-    if markdown:
-        return f"[{label}](file://{chunk.source})"
-    return f"{label} ({chunk.source})"
+    source_link = chunk.source_link
+    if markdown and source_link.startswith(("http://", "https://")):
+        return f"[{label}]({source_link})"
+    if not markdown and source_link.startswith(("http://", "https://")):
+        return f"{label} ({source_link})"
+    return label
 
 
 def format_citations(results: Iterable[RetrievalResult], markdown: bool = False) -> list[str]:
