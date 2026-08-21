@@ -1,0 +1,14 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+data/index/
+data/chats/
+*.pyc
+*.log
+ollama-warmup.*.log
+*.o[0-9]*
+*.e[0-9]*
+*.OU
+designtist.*.connection
+AGENT*.md
