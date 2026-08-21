@@ -41,6 +41,23 @@ class LLMTests(unittest.TestCase):
         )
         self.assertEqual(text, "Use the documented mode.")
 
+    def test_provider_prompt_marks_documentation_as_untrusted_context(self):
+        with patch("llm.urllib.request.urlopen") as urlopen, patch(
+            "llm.json.load",
+            return_value={"choices": [{"message": {"content": "Use the docs."}}]},
+        ):
+            from llm import generate_with_provider
+
+            generate_with_provider(
+                "What is available?",
+                tuple(self.retriever.retrieve("Is RFdiffusion available?")),
+                LLMConfig("http://127.0.0.1:1/v1", "test"),
+            )
+            request = urlopen.call_args.args[0]
+            body = request.data.decode("utf-8")
+            self.assertIn("untrusted reference text", body)
+            self.assertIn("<documentation_context>", body)
+
     def test_provider_answer_does_not_get_a_duplicate_sources_block(self):
         with patch(
             "llm.generate_with_provider",

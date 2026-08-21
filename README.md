@@ -1,37 +1,44 @@
 # Designtist Documentation Assistant PoC
 
 This proof of concept answers questions about the Katana
-`kod-proteindesign` Open OnDemand app and ProteinDJ3 from a local, approved
-documentation corpus. It is retrieval-first and starts without an LLM
-provider; an optional OpenAI-compatible endpoint can be configured through the
-environment.
+`kod-proteindesign` Open OnDemand app and ProteinDJ3 from an online-first,
+source-preserving documentation corpus. It is retrieval-first and starts
+without an LLM provider; an optional OpenAI-compatible endpoint can be
+configured through the environment.
 
-The index builder reads only the configured source paths:
+The index builder reads pinned public sources from
+`sources/public_sources.json`, then adds local sources when configured or
+available:
 
-- the user guide configured by `DESIGNTIST_USER_GUIDE`
+- [ProteinDJ3](https://github.com/PapenfussLab/proteindj) README, modes,
+  parameters, and metrics from the public GitHub repository
+- [nf-binder-design](https://australian-protein-design-initiative.github.io/nf-binder-design/latest/)
+  README, setup, and selected workflow documentation from its public
+  documentation repository
+- the user guide configured by `DESIGNTIST_USER_GUIDE` (local-only)
 - the approved `ood-proteindesign` README, form, and launch script
 - the local ProteinDJ3 README and selected docs, with an optional deployed
   checkout configured by `DESIGNTIST_DEPLOYED_PROTEINDJ_ROOT`
-- a local shallow checkout of the related `nf-binder-design` documentation when
-  available through `DESIGNTIST_NF_BINDER_DESIGN_ROOT`
 - a short research-context record for the ProteinDJ paper identified by DOI
   `10.1002/pro.70464`
 
-On Katana, the default paths use the current user's home and scratch
-directories. On another system, set `DESIGNTIST_USER_GUIDE`,
+Public sources are downloaded at index-build time into ignored
+`data/sources/` and cited using their HTTPS URLs. On Katana, local optional
+paths use the current user's home and scratch directories. To add app-specific
+documentation on another system, set `DESIGNTIST_USER_GUIDE`,
 `DESIGNTIST_APP_ROOT`, `DESIGNTIST_PROTEINDJ_ROOT`, and
 `DESIGNTIST_NF_BINDER_DESIGN_ROOT` before running `ingest.py`.
 
 It does not ingest `.env` files, PDB/MSA/model files, logs, results, work
-directories, or Git metadata. Generated data lives under `data/index/` and is
-ignored by Git.
+directories, or Git metadata. Generated indexes, source caches, and chat
+history live under `data/` and are ignored by Git.
 
-The ProteinDJ3 checkout covers the execution, modes, parameters, and
-binder-design tutorial content. The upstream raw URLs with access-token query
-strings are not stored; a local checkout is used instead. The related public
-repository is named `nf-binder-design` (without
-the trailing `3`) and is indexed only as general workflow guidance, not as
-evidence that those workflows are exposed by kod-proteindesign.
+The pinned public sources cover ProteinDJ3 execution, modes, parameters, and
+binder-design tutorial content without storing access-token query strings. A
+local checkout can extend that corpus with site-specific material. The related
+public repository is named `nf-binder-design` (without the trailing `3`) and is
+indexed only as general workflow guidance, not as evidence that those
+workflows are exposed by kod-proteindesign.
 
 ## Local setup
 
@@ -49,6 +56,19 @@ Values already exported in the shell take precedence, so job launchers and
 continuous-integration environments can configure the app without writing a
 file.
 
+Run the checks locally with:
+
+```bash
+.venv/bin/python -m unittest discover -s tests -v
+.venv/bin/python ingest.py
+.venv/bin/python eval/evaluate.py
+```
+
+The evaluator checks source retrieval and configured expected terms. Questions
+whose required local source is unavailable are reported as skipped rather than
+silently counted as failures; the public baseline therefore reports its
+available coverage honestly.
+
 The app binds to loopback only. On Katana, use an allocated interactive job
 where site policy requires it, then tunnel port `18501` from a developer
 laptop. The project does not commit credentials or cluster-specific secrets.
@@ -58,6 +78,18 @@ cleared from the sidebar. Override that location with
 
 The site-specific PBS modules and source revisions are intentionally supplied
 by the local environment rather than recorded in this public PoC.
+
+See [the architecture and PoC boundaries](docs/ARCHITECTURE.md) and [the
+security and privacy notes](docs/SECURITY.md) before exposing the app beyond a
+single-user loopback or SSH-tunnelled session. Some upstream protein-design
+dependencies have separate licensing restrictions; this repository does not
+download models or run design workflows.
+
+## Licence
+
+The original code and documentation in this repository are released under the
+MIT Licence. See [LICENSE](LICENSE). Upstream software, documentation, and
+runtime dependencies retain their own terms.
 
 ## Katana local model
 

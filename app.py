@@ -22,9 +22,10 @@ CHAT_STORAGE_DIR = Path(
 CHAT_ID_PATTERN = re.compile(r"^[a-f0-9]{32}$")
 MAX_HISTORY_MESSAGES = 100
 SUGGESTED_QUESTIONS = [
-    "What is the difference between RFdiffusion and FreeBindCraft?",
-    "Which prediction modes does the form expose?",
-    "Can I run AF2 then Boltz-2?",
+    "What is the difference between RFdiffusion and BindCraft?",
+    "Which stages are in the general RFdiffusion binder-design workflow?",
+    "What should I consider when running a binder-design workflow on an HPC cluster?",
+    "What filtering stages does upstream ProteinDJ document?",
     "What hotspot syntax does the app accept?",
     "Where are ranked designs written?",
     "Why might every design fail filtering?",
@@ -176,7 +177,7 @@ def main() -> None:
             st.rerun()
         if st.button("Rebuild documentation index"):
             build_default_index(INDEX_DIR)
-            st.cache_resource.clear()
+            st.session_state.pop("retriever", None)
             st.rerun()
         if os.environ.get("DESIGNTIST_LLM_BASE_URL") and os.environ.get("DESIGNTIST_LLM_MODEL"):
             st.success("Optional LLM provider configured")
@@ -188,7 +189,9 @@ def main() -> None:
             if st.button(question, key=f"suggested-{number}", use_container_width=True):
                 st.session_state["pending_question"] = question
 
-    retriever = load_retriever()
+    if "retriever" not in st.session_state:
+        st.session_state.retriever = load_retriever()
+    retriever = st.session_state.retriever
     if "chat_id" not in st.session_state:
         st.session_state.chat_id = _get_chat_id(st)
     if "messages" not in st.session_state:
