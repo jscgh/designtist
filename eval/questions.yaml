@@ -51,6 +51,7 @@ questions:
     question: "Which CSV files contain design metrics?"
     expected_answer: "The results directory contains all_designs.csv, best_designs.csv, and ranked_designs.csv."
     required_source: "metrics.md"
+    expected_terms: ["all_designs.csv", "best_designs.csv"]
   - id: filtering
     question: "What happens when designs are filtered?"
     expected_answer: "Designs removed before later stages can have blank later-stage metrics in all_designs.csv."
@@ -91,15 +92,19 @@ questions:
     question: "What filtering stages does upstream ProteinDJ document?"
     expected_answer: "Fold, sequence, AF2/Boltz prediction, and analysis filtering stages are documented upstream."
     required_source: "parameters.md"
+    expected_terms: ["fold filtering", "sequence filtering", "analysis filtering"]
   - id: general-binder-workflow
     question: "Which stages are in the general RFdiffusion binder-design workflow?"
     expected_answer: "The workflow generates backbones with RFdiffusion, designs sequences with ProteinMPNN, predicts structures with AlphaFold2 initial guess, and can refold with Boltz-2."
     required_source: "rfdiffusion.md"
+    expected_terms: ["RFdiffusion", "ProteinMPNN", "AlphaFold2", "Boltz-2"]
   - id: nf-binder-hpc
     question: "What should I consider when running a general binder-design workflow on an HPC cluster?"
     expected_answer: "Use an HPC-specific profile or configuration, allocate suitable scratch and container space, and run with resume and reporting where appropriate."
     required_source: "setup.md"
+    expected_terms: ["HPC", "resume", "profile"]
   - id: proteindj-research-context
     question: "Why can computational binder design require many generated designs?"
     expected_answer: "Successful computational binder generation can be uncommon, so campaigns may require many stochastic designs and substantial GPU time."
     required_source: "proteindj_article_context.md"
+    expected_terms: ["many designs", "GPU"]

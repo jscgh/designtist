@@ -23,15 +23,50 @@ def load_questions(path: Path) -> list[dict]:
 
 
 def evaluate(index_dir: Path, questions_path: Path) -> dict:
-    retriever = Retriever(load_index(index_dir))
+    chunks = load_index(index_dir)
+    retriever = Retriever(chunks)
+    available_sources = {chunk.source_label for chunk in chunks}
     rows = []
     for question in load_questions(questions_path):
+        expected_source = question["required_source"]
+        if not any(expected_source in source for source in available_sources):
+            rows.append(
+                {
+                    "id": question["id"],
+                    "status": "skipped",
+                    "reason": f"source unavailable: {expected_source}",
+                    "sources": sorted(available_sources),
+                }
+            )
+            continue
         results = retriever.retrieve(question["question"], top_k=5)
-        expected = question["required_source"]
-        hit = any(expected in result.chunk.source_label for result in results)
-        rows.append({"id": question["id"], "hit": hit, "sources": [r.chunk.source_label for r in results]})
-    hits = sum(row["hit"] for row in rows)
-    return {"hits": hits, "total": len(rows), "coverage": hits / len(rows) if rows else 0, "rows": rows}
+        source_hit = any(expected_source in result.chunk.source_label for result in results)
+        retrieved_text = " ".join(result.chunk.text.lower() for result in results)
+        expected_terms = [term.lower() for term in question.get("expected_terms", [])]
+        term_hit = all(term in retrieved_text for term in expected_terms)
+        passed = source_hit and term_hit
+        rows.append(
+            {
+                "id": question["id"],
+                "status": "passed" if passed else "failed",
+                "hit": passed,
+                "source_hit": source_hit,
+                "term_hit": term_hit,
+                "sources": [result.chunk.source_label for result in results],
+            }
+        )
+    evaluated = [row for row in rows if row["status"] != "skipped"]
+    hits = sum(row["status"] == "passed" for row in evaluated)
+    skipped = len(rows) - len(evaluated)
+    return {
+        "hits": hits,
+        "total": len(rows),
+        "evaluated": len(evaluated),
+        "skipped": skipped,
+        "failures": len(evaluated) - hits,
+        "coverage": hits / len(evaluated) if evaluated else 0,
+        "rows": rows,
+    }
 
 
 def main() -> int:
@@ -39,8 +74,9 @@ def main() -> int:
     parser.add_argument("--index-dir", default="data/index")
     parser.add_argument("--questions", default="eval/questions.yaml")
     args = parser.parse_args()
-    print(json.dumps(evaluate(Path(args.index_dir), Path(args.questions)), indent=2))
-    return 0
+    report = evaluate(Path(args.index_dir), Path(args.questions))
+    print(json.dumps(report, indent=2))
+    return 1 if report["failures"] else 0
 
 
 if __name__ == "__main__":
