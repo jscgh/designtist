@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# Run a pre-pulled Ollama model and the Designtist UI together on one Katana compute node.
+# Submit from the project directory with: qsub scripts/run_local_assistant_katana.pbs
+# Override the model with: qsub -v DESIGNTIST_MODEL=qwen2.5:7b-instruct scripts/run_local_assistant_katana.pbs
+# Pull the model first inside an interactive job with scripts/pull_ollama_model_katana.sh.
+
+#PBS -N designtist-llm
+#PBS -j oe
+#PBS -l select=1:ncpus=4:mem=32gb:ngpus=1
+#PBS -l walltime=12:00:00
+
+set -euo pipefail
+
+project_dir="${PBS_O_WORKDIR:-$(pwd)}"
+cd "${project_dir}"
+
+model="${DESIGNTIST_MODEL:-qwen2.5:7b-instruct}"
+port="${DESIGNTIST_PORT:-18501}"
+ollama_module="${DESIGNTIST_OLLAMA_MODULE:-ollama}"
+model_dir="${OLLAMA_MODELS:-/srv/scratch/${USER}/ollama/models}"
+ollama_log="${project_dir}/ollama.${PBS_JOBID:-local}.log"
+connection_file="${project_dir}/designtist.${PBS_JOBID:-local}.connection"
+
+if [[ ! -x "${project_dir}/.venv/bin/streamlit" ]]; then
+  echo "ERROR: expected ${project_dir}/.venv/bin/streamlit; install requirements.txt first." >&2
+  exit 1
+fi
+
+module load "${ollama_module}"
+export OLLAMA_MODELS="${model_dir}"
+mkdir -p "${OLLAMA_MODELS}"
+
+ollama_pid=""
+cleanup() {
+  if [[ -n "${ollama_pid}" ]] && kill -0 "${ollama_pid}" 2>/dev/null; then
+    kill "${ollama_pid}" 2>/dev/null || true
+  fi
+}
+trap cleanup EXIT INT TERM
+
+ollama serve >"${ollama_log}" 2>&1 &
+ollama_pid=$!
+
+for attempt in $(seq 1 60); do
+  if curl --silent --fail http://127.0.0.1:11434/api/tags >/dev/null; then
+    break
+  fi
+  if [[ "${attempt}" == "60" ]]; then
+    echo "ERROR: Ollama did not become ready; see ${ollama_log}." >&2
+    exit 1
+  fi
+  sleep 1
+done
+
+if ! ollama show "${model}" >/dev/null 2>&1; then
+  echo "ERROR: model '${model}' is not installed in ${OLLAMA_MODELS}." >&2
+  echo "Run qsub -I with scripts/pull_ollama_model_katana.sh first." >&2
+  exit 1
+fi
+
+echo "Warming up model '${model}' before starting Streamlit..."
+ollama run "${model}" "Reply with OK." >"${project_dir}/ollama-warmup.${PBS_JOBID:-local}.log" 2>&1
+
+export DESIGNTIST_PORT="${port}"
+export DESIGNTIST_LLM_BASE_URL="http://127.0.0.1:11434/v1"
+export DESIGNTIST_LLM_MODEL="${model}"
+export DESIGNTIST_LLM_API_KEY="ollama"
+export DESIGNTIST_LLM_TIMEOUT_SECONDS="180"
+export DESIGNTIST_INDEX_DIR="${project_dir}/data/index"
+
+"${project_dir}/.venv/bin/python" "${project_dir}/ingest.py"
+umask 077
+cat >"${connection_file}" <<EOF
+job_id=${PBS_JOBID:-local}
+hostname=$(hostname)
+port=${port}
+model=${model}
+tunnel=ssh -J <user>@katana.restech.unsw.edu.au -N -L ${port}:127.0.0.1:${port} <user>@$(hostname)
+EOF
+echo "Designtist running on $(hostname):${port}"
+echo "Model: ${model}"
+echo "Model storage: ${OLLAMA_MODELS}"
+echo "Tunnel from your laptop: ssh -J <user>@katana.restech.unsw.edu.au -N -L ${port}:127.0.0.1:${port} <user>@$(hostname)"
+echo "Connection details: ${connection_file}"
+
+exec "${project_dir}/.venv/bin/streamlit" run "${project_dir}/app.py" \
+  --server.address 127.0.0.1 \
+  --server.port "${port}" \
+  --server.headless true
