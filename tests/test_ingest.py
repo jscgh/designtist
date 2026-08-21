@@ -1,12 +1,15 @@
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from ingest import (
     SourceSpec,
     build_chunks,
     clean_markup,
+    configured_path,
     default_source_specs,
     is_excluded_path,
     load_index,
@@ -15,6 +18,15 @@ from ingest import (
 
 
 class IngestTests(unittest.TestCase):
+    def test_configured_path_expands_environment_value(self):
+        with patch.dict(os.environ, {"DESIGNTIST_TEST_PATH": "~/docs"}):
+            self.assertEqual(configured_path("DESIGNTIST_TEST_PATH"), Path.home() / "docs")
+        with patch.dict(os.environ, {"DESIGNTIST_TEST_PATH": ""}):
+            self.assertEqual(
+                configured_path("DESIGNTIST_TEST_PATH", Path("default")),
+                Path("default"),
+            )
+
     def test_excluded_paths_are_rejected(self):
         self.assertTrue(is_excluded_path(Path("project/.env")))
         self.assertTrue(is_excluded_path(Path("project/target.pdb")))

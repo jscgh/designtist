@@ -38,9 +38,16 @@ evidence that those workflows are exposed by kod-proteindesign.
 ```bash
 python -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
+cp .env.example .env
+# Edit .env with paths to the local documentation checkouts.
 .venv/bin/python ingest.py
 .venv/bin/streamlit run app.py --server.address 127.0.0.1 --server.port 18501 --server.headless true
 ```
+
+`.env` is loaded automatically from the project root and is ignored by Git.
+Values already exported in the shell take precedence, so job launchers and
+continuous-integration environments can configure the app without writing a
+file.
 
 The app binds to loopback only. On Katana, use an allocated interactive job
 where site policy requires it, then tunnel port `18501` from a developer

@@ -19,8 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterable, Sequence
 
-
-PROJECT_ROOT = Path(__file__).resolve().parent
+from config import PROJECT_ROOT
 
 
 def configured_path(name: str, default: Path | None = None) -> Path | None:

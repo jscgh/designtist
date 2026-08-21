@@ -1,4 +1,4 @@
-"""Streamlit UI for the private Designtist documentation assistant."""
+"""Streamlit UI for the Designtist documentation assistant."""
 
 from __future__ import annotations
 
